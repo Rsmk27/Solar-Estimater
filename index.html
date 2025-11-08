@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home Energy Load & Solar Recommendation</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f6f8fa;
+      color: #333;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 800px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    h1, h2 {
+      text-align: center;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+    th {
+      background: #f0f0f0;
+    }
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    button {
+      background: #0078d7;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    button:hover {
+      background: #005ea3;
+    }
+    .results {
+      margin-top: 30px;
+      background: #eaf7ea;
+      padding: 20px;
+      border-radius: 8px;
+    }
+    .save-btn {
+      background: #2e8b57;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🏠 Household Energy Load Calculator</h1>
+    <p>Enter your household appliances below to calculate total energy consumption and find out how many solar panels and battery capacity you need.</p>
+
+    <table id="applianceTable">
+      <thead>
+        <tr>
+          <th>Appliance Type</th>
+          <th>Wattage (W)</th>
+          <th>Hours/Day</th>
+          <th>Quantity</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><input type="text" placeholder="e.g. Fan"></td>
+          <td><input type="number" placeholder="e.g. 75"></td>
+          <td><input type="number" placeholder="e.g. 5"></td>
+          <td><input type="number" placeholder="e.g. 2"></td>
+          <td><button onclick="removeRow(this)">🗑️</button></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <button onclick="addRow()">➕ Add Appliance</button>
+    <button onclick="calculateLoad()">⚡ Calculate Load</button>
+
+    <div id="results" class="results" style="display:none;"></div>
+
+    <button class="save-btn" onclick="saveData()">💾 Save Calculation</button>
+    <div id="saved" style="margin-top:15px;"></div>
+  </div>
+
+  <script>
+    function addRow() {
+      const table = document.getElementById('applianceTable').getElementsByTagName('tbody')[0];
+      const row = table.insertRow();
+      row.innerHTML = `
+        <td><input type="text" placeholder="e.g. Light"></td>
+        <td><input type="number" placeholder="e.g. 60"></td>
+        <td><input type="number" placeholder="e.g. 6"></td>
+        <td><input type="number" placeholder="e.g. 3"></td>
+        <td><button onclick="removeRow(this)">🗑️</button></td>
+      `;
+    }
+
+    function removeRow(button) {
+      button.parentElement.parentElement.remove();
+    }
+
+    function calculateLoad() {
+      const rows = document.querySelectorAll('#applianceTable tbody tr');
+      let totalEnergy = 0;
+      let details = [];
+
+      rows.forEach(row => {
+        const cells = row.querySelectorAll('input');
+        const type = cells[0].value || 'Unknown';
+        const wattage = parseFloat(cells[1].value) || 0;
+        const hours = parseFloat(cells[2].value) || 0;
+        const qty = parseFloat(cells[3].value) || 1;
+        const energy = (wattage * hours * qty) / 1000; // kWh/day
+        totalEnergy += energy;
+        details.push(`${type}: ${energy.toFixed(2)} kWh/day`);
+      });
+
+      // Solar panel calculation
+      const panelCapacity = 0.33; // kWh/day per 330W panel (assuming 5 hours of full sun)
+      const panelsRequired = Math.ceil(totalEnergy / panelCapacity);
+      const systemCapacityKW = (panelsRequired * 0.33).toFixed(2);
+
+      // Battery backup (for 50% of daily usage)
+      const batteryBackup = (totalEnergy * 0.5).toFixed(2);
+
+      document.getElementById('results').style.display = 'block';
+      document.getElementById('results').innerHTML = `
+        <h2>Results</h2>
+        <p><strong>Total Daily Energy Load:</strong> ${totalEnergy.toFixed(2)} kWh/day</p>
+        <p><strong>Recommended Solar System Capacity:</strong> ${systemCapacityKW} kW</p>
+        <p><strong>Estimated Number of 330W Panels Required:</strong> ${panelsRequired} panels</p>
+        <p><strong>Suggested Battery Backup Capacity:</strong> ${batteryBackup} kWh (for nighttime usage)</p>
+        <h3>Breakdown:</h3>
+        <ul>${details.map(d => `<li>${d}</li>`).join('')}</ul>
+      `;
+    }
+
+    function saveData() {
+      const results = document.getElementById('results').innerHTML;
+      if (!results) {
+        alert('Please calculate first.');
+        return;
+      }
+      localStorage.setItem('energyLoadData', results);
+      document.getElementById('saved').innerHTML = '<p>✅ Calculation saved locally. You can revisit anytime to view it.</p>';
+    }
+
+    window.onload = function() {
+      const saved = localStorage.getItem('energyLoadData');
+      if (saved) {
+        document.getElementById('results').style.display = 'block';
+        document.getElementById('results').innerHTML = saved;
+      }
+    }
+  </script>
+</body>
+</html>
